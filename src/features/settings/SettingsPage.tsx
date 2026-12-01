@@ -24,12 +24,16 @@ import {
   SIDEBAR_COLLAPSED_EVENT,
 } from '@/shared/layout/useSidebarState';
 import {
+  getOrderAlertTone,
   getOrderAlertVolume,
+  ORDER_ALERT_TONES,
   playOrderAlertSound,
+  setOrderAlertTone,
   setOrderAlertVolume,
   unlockOrderAlertSound,
+  type OrderAlertToneId,
 } from '@/shared/lib/orderAlertSound';
-import { Avatar, Badge, Button, PageHeader } from '@/shared/ui';
+import { Avatar, Badge, Button, PageHeader, Select } from '@/shared/ui';
 import { AccountCredentialsForm } from './AccountCredentialsForm';
 
 const tabs = [
@@ -155,7 +159,10 @@ export function SettingsPage() {
   const [tab, setTab] = useState<TabId>('account');
   const [compactSidebar, setCompactSidebar] = useState(readCollapsed);
   const [alertVolume, setAlertVolume] = useState(getOrderAlertVolume);
+  const [alertTone, setAlertTone] = useState<OrderAlertToneId>(getOrderAlertTone);
   const features = Object.entries(user?.features || {});
+  const selectedToneMeta =
+    ORDER_ALERT_TONES.find((t) => t.id === alertTone) ?? ORDER_ALERT_TONES[0];
 
   useEffect(() => {
     const onCustom = (e: Event) => {
@@ -333,14 +340,36 @@ export function SettingsPage() {
                         New order alert tone
                       </p>
                       <p className="text-[var(--muted-foreground)]">
-                        Loud kitchen chime when a new order arrives. Saved on
-                        this device.
+                        Sound when a new order arrives. Saved on this device.
                       </p>
                     </div>
                     <span className="tabular-nums text-sm font-semibold text-[var(--foreground)]">
                       {alertVolume === 0 ? 'Muted' : `${alertVolume}%`}
                     </span>
                   </div>
+                  <label className="mt-3 block">
+                    <span className="label">Tone type</span>
+                    <Select
+                      value={alertTone}
+                      aria-label="New order alert tone type"
+                      onChange={(e) => {
+                        const next = e.target.value as OrderAlertToneId;
+                        setAlertTone(next);
+                        setOrderAlertTone(next);
+                        unlockOrderAlertSound();
+                        playOrderAlertSound(next);
+                      }}
+                    >
+                      {ORDER_ALERT_TONES.map((tone) => (
+                        <option key={tone.id} value={tone.id}>
+                          {tone.label}
+                        </option>
+                      ))}
+                    </Select>
+                    <small className="mt-1 block text-[var(--muted-foreground)]">
+                      {selectedToneMeta.description}
+                    </small>
+                  </label>
                   <input
                     type="range"
                     min={0}
@@ -362,7 +391,7 @@ export function SettingsPage() {
                       variant="secondary"
                       onClick={() => {
                         unlockOrderAlertSound();
-                        playOrderAlertSound();
+                        playOrderAlertSound(alertTone);
                       }}
                     >
                       Test tone
