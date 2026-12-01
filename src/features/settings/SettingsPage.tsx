@@ -14,6 +14,7 @@ import {
   Store,
   Scale,
   UserRound,
+  Volume2,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -22,6 +23,12 @@ import {
   setSidebarCollapsed,
   SIDEBAR_COLLAPSED_EVENT,
 } from '@/shared/layout/useSidebarState';
+import {
+  getOrderAlertVolume,
+  playOrderAlertSound,
+  setOrderAlertVolume,
+  unlockOrderAlertSound,
+} from '@/shared/lib/orderAlertSound';
 import { Avatar, Badge, Button, PageHeader } from '@/shared/ui';
 import { AccountCredentialsForm } from './AccountCredentialsForm';
 
@@ -147,6 +154,7 @@ export function SettingsPage() {
   const { user, logout } = useAuth();
   const [tab, setTab] = useState<TabId>('account');
   const [compactSidebar, setCompactSidebar] = useState(readCollapsed);
+  const [alertVolume, setAlertVolume] = useState(getOrderAlertVolume);
   const features = Object.entries(user?.features || {});
 
   useEffect(() => {
@@ -288,7 +296,7 @@ export function SettingsPage() {
         <section className="card max-w-xl p-6">
           <h2 className="section-title">Preferences</h2>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            Display preferences for this browser.
+            Display and alert preferences for this browser.
           </p>
           <div className="mt-5 space-y-3 text-sm">
             <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--border)] px-4 py-3">
@@ -312,6 +320,80 @@ export function SettingsPage() {
                 aria-label="Compact sidebar"
               />
             </label>
+
+            <div className="rounded-xl border border-[var(--border)] px-4 py-3">
+              <div className="flex items-start gap-3">
+                <span className="icon-well icon-well-amber mt-0.5 shrink-0">
+                  <Volume2 size={16} aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-medium text-[var(--foreground)]">
+                        New order alert tone
+                      </p>
+                      <p className="text-[var(--muted-foreground)]">
+                        Loud kitchen chime when a new order arrives. Saved on
+                        this device.
+                      </p>
+                    </div>
+                    <span className="tabular-nums text-sm font-semibold text-[var(--foreground)]">
+                      {alertVolume === 0 ? 'Muted' : `${alertVolume}%`}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={alertVolume}
+                    className="mt-3 w-full accent-[var(--primary)]"
+                    aria-label="New order alert volume"
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      setAlertVolume(next);
+                      setOrderAlertVolume(next);
+                    }}
+                  />
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        unlockOrderAlertSound();
+                        playOrderAlertSound();
+                      }}
+                    >
+                      Test tone
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setAlertVolume(90);
+                        setOrderAlertVolume(90);
+                      }}
+                    >
+                      Reset high
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setAlertVolume(0);
+                        setOrderAlertVolume(0);
+                      }}
+                    >
+                      Mute
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] px-4 py-3">
               <div className="flex items-start gap-3">
                 <span className="icon-well icon-well-green mt-0.5 shrink-0">
