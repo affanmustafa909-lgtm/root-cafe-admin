@@ -679,6 +679,17 @@ export function DashboardPage() {
                         <span title={dateTime(o.createdAt)}>
                           {relativeTime(o.createdAt)}
                         </span>
+                        {o.notes?.trim() ? (
+                          <>
+                            <span className="mx-1 opacity-40">·</span>
+                            <span
+                              className="truncate text-[var(--foreground)]/80"
+                              title={o.notes.trim()}
+                            >
+                              Note: {o.notes.trim()}
+                            </span>
+                          </>
+                        ) : null}
                       </p>
                     </div>
                     <p className="shrink-0 text-sm font-semibold tabular-nums text-[var(--foreground)]">

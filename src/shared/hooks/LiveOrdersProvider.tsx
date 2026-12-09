@@ -46,16 +46,20 @@ function orderLabel(payload: unknown): {
   orderNumber?: string;
   total?: number;
   customerName?: string;
+  notes?: string;
 } {
   if (!payload || typeof payload !== 'object') return {};
   const raw = payload as Record<string, unknown>;
   const customer = raw.customer as { name?: string } | undefined;
+  const notes =
+    typeof raw.notes === 'string' ? raw.notes.trim() : undefined;
   return {
     id: typeof raw.id === 'string' ? raw.id : undefined,
     orderNumber:
       typeof raw.orderNumber === 'string' ? raw.orderNumber : undefined,
     total: raw.total !== undefined ? Number(raw.total) : undefined,
     customerName: customer?.name,
+    notes: notes || undefined,
   };
 }
 
@@ -103,7 +107,8 @@ export function LiveOrdersProvider({ children }: { children: ReactNode }) {
 
   const onCreated = useCallback(
     (payload: unknown) => {
-      const { id, orderNumber, total, customerName } = orderLabel(payload);
+      const { id, orderNumber, total, customerName, notes } =
+        orderLabel(payload);
       if (id) {
         if (recentIds.current.has(id)) {
           refreshLiveData();
@@ -119,8 +124,9 @@ export function LiveOrdersProvider({ children }: { children: ReactNode }) {
       const who = customerName ? ` from ${customerName}` : '';
       const amount =
         total !== undefined && !Number.isNaN(total) ? ` — ${money(total)}` : '';
+      const notePart = notes ? ` · Note: ${notes}` : '';
       const detail = `${numberPart}${who}${amount}`;
-      const message = `New order ${detail}`;
+      const message = `New order ${detail}${notePart}`;
 
       toastRef.current(message, 'info', {
         duration: 8_000,
@@ -128,7 +134,11 @@ export function LiveOrdersProvider({ children }: { children: ReactNode }) {
       });
 
       playOrderAlertSound();
-      showBrowserNotification('New order received', detail, id);
+      showBrowserNotification(
+        'New order received',
+        `${detail}${notePart}`,
+        id,
+      );
     },
     [refreshLiveData],
   );

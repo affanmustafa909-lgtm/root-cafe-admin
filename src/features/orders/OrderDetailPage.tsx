@@ -7,6 +7,7 @@ import {
   Clock3,
   CreditCard,
   MapPin,
+  StickyNote,
   Wallet,
 } from 'lucide-react';
 import { api, dataOf, errorMessage } from '@/shared/api/client';
@@ -192,10 +193,34 @@ export function OrderDetailPage() {
         )}
       </div>
 
-      {o.status === 'DECLINED' && o.notes ? (
-        <p className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--muted)]/40 px-4 py-3 text-sm text-[var(--muted-foreground)]">
-          Reason: {o.notes}
-        </p>
+      {o.notes?.trim() ? (
+        <section
+          className={`rounded-[var(--radius-lg)] border px-4 py-3 ${
+            o.status === 'DECLINED'
+              ? 'border-[color-mix(in_srgb,var(--destructive)_30%,var(--border))] bg-[color-mix(in_srgb,var(--destructive)_8%,transparent)]'
+              : 'border-[color-mix(in_srgb,var(--primary)_28%,var(--border))] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)]'
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            <StickyNote
+              size={16}
+              className={`mt-0.5 shrink-0 ${
+                o.status === 'DECLINED'
+                  ? 'text-[var(--destructive)]'
+                  : 'text-[var(--primary)]'
+              }`}
+              aria-hidden
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-wide text-[var(--muted-foreground)] uppercase">
+                {o.status === 'DECLINED' ? 'Decline reason' : 'Customer note'}
+              </p>
+              <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-[var(--foreground)]">
+                {o.notes.trim()}
+              </p>
+            </div>
+          </div>
+        </section>
       ) : null}
 
       <DeclineOrderModal

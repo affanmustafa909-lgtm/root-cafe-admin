@@ -10,6 +10,7 @@ import {
   PackageCheck,
   Search,
   ShoppingBag,
+  StickyNote,
   XCircle,
 } from 'lucide-react';
 import { api, dataOf, errorMessage } from '@/shared/api/client';
@@ -185,6 +186,19 @@ function OrderCard({
                 {paid ? 'Paid' : titleCase(order.paymentStatus || 'unpaid')}
               </Badge>
             </div>
+            {order.notes?.trim() ? (
+              <p
+                className="mt-1.5 line-clamp-2 inline-flex items-start gap-1 text-[11px] text-[var(--foreground)]/85"
+                title={order.notes.trim()}
+              >
+                <StickyNote
+                  size={11}
+                  className="mt-0.5 shrink-0 text-[var(--primary)]"
+                  aria-hidden
+                />
+                <span className="min-w-0">{order.notes.trim()}</span>
+              </p>
+            ) : null}
           </div>
         </div>
       </article>
@@ -238,6 +252,24 @@ function OrderCard({
           </p>
         </div>
       </div>
+
+      {order.notes?.trim() ? (
+        <p
+          className="mt-3 line-clamp-3 rounded-lg bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-2.5 py-2 text-xs text-[var(--foreground)] pl-1"
+          title={order.notes.trim()}
+        >
+          <span className="inline-flex items-start gap-1.5">
+            <StickyNote
+              size={12}
+              className="mt-0.5 shrink-0 text-[var(--primary)]"
+              aria-hidden
+            />
+            <span className="min-w-0 whitespace-pre-wrap">
+              {order.notes.trim()}
+            </span>
+          </span>
+        </p>
+      ) : null}
 
       {(action && onAdvance) || (canDecline && onDecline) ? (
         <div className="mt-3.5 flex gap-2 pl-1">
