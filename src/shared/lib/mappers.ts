@@ -26,12 +26,34 @@ export function mapOrder(raw: Record<string, unknown>): Order {
     })),
   })) as OrderItem[];
 
+  const notes =
+    typeof raw.notes === 'string'
+      ? raw.notes
+      : raw.notes == null
+        ? null
+        : String(raw.notes);
+  const customerNotes =
+    typeof raw.customerNotes === 'string'
+      ? raw.customerNotes
+      : raw.customerNotes == null
+        ? null
+        : String(raw.customerNotes);
+  const declineReason =
+    typeof raw.declineReason === 'string'
+      ? raw.declineReason
+      : raw.declineReason == null
+        ? null
+        : String(raw.declineReason);
+
   return {
     ...(raw as unknown as Order),
     items: items ?? [],
     total: Number(raw.total ?? 0),
     subtotal: raw.subtotal !== undefined ? Number(raw.subtotal) : undefined,
     tax: raw.tax !== undefined ? Number(raw.tax) : undefined,
+    notes,
+    customerNotes,
+    declineReason,
     createdAt:
       typeof raw.createdAt === 'string'
         ? raw.createdAt
@@ -39,6 +61,32 @@ export function mapOrder(raw: Record<string, unknown>): Order {
           ? raw.createdAt.toISOString()
           : '',
   };
+}
+
+/** Customer-facing note from the app (never the decline reason). */
+export function orderCustomerNote(order: {
+  status?: string;
+  notes?: string | null;
+  customerNotes?: string | null;
+}): string {
+  const fromCustomer = order.customerNotes?.trim();
+  if (fromCustomer) return fromCustomer;
+  // Legacy rows: notes held the customer message until a decline overwrote them.
+  if (order.status !== 'DECLINED') {
+    return order.notes?.trim() || '';
+  }
+  return '';
+}
+
+export function orderDeclineReason(order: {
+  status?: string;
+  notes?: string | null;
+  declineReason?: string | null;
+}): string {
+  const fromField = order.declineReason?.trim();
+  if (fromField) return fromField;
+  if (order.status === 'DECLINED') return order.notes?.trim() || '';
+  return '';
 }
 
 export function mapProduct(raw: Record<string, unknown>) {

@@ -32,6 +32,10 @@ export interface Order {
   paymentStatus?: string;
   paymentMethod?: string;
   notes?: string | null;
+  /** Customer note from the app (preferred). */
+  customerNotes?: string | null;
+  /** Staff decline reason. */
+  declineReason?: string | null;
   createdAt: string;
 }
 export interface Category {

@@ -28,7 +28,11 @@ import {
   paymentStatusTone,
   titleCase,
 } from '@/shared/lib/format';
-import { mapOrder } from '@/shared/lib/mappers';
+import {
+  mapOrder,
+  orderCustomerNote,
+  orderDeclineReason,
+} from '@/shared/lib/mappers';
 import { DeclineOrderModal } from './DeclineOrderModal';
 
 const acts: Partial<
@@ -110,6 +114,8 @@ export function OrderDetailPage() {
     o.status === 'RECEIVED' ||
     o.status === 'PREPARING' ||
     o.status === 'READY_FOR_PICKUP';
+  const customerNote = orderCustomerNote(o);
+  const declineReason = orderDeclineReason(o);
 
   return (
     <div className="page-enter space-y-6">
@@ -193,30 +199,40 @@ export function OrderDetailPage() {
         )}
       </div>
 
-      {o.notes?.trim() ? (
-        <section
-          className={`rounded-[var(--radius-lg)] border px-4 py-3 ${
-            o.status === 'DECLINED'
-              ? 'border-[color-mix(in_srgb,var(--destructive)_30%,var(--border))] bg-[color-mix(in_srgb,var(--destructive)_8%,transparent)]'
-              : 'border-[color-mix(in_srgb,var(--primary)_28%,var(--border))] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)]'
-          }`}
-        >
+      {customerNote ? (
+        <section className="rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--primary)_28%,var(--border))] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-4 py-3">
           <div className="flex items-start gap-2.5">
             <StickyNote
               size={16}
-              className={`mt-0.5 shrink-0 ${
-                o.status === 'DECLINED'
-                  ? 'text-[var(--destructive)]'
-                  : 'text-[var(--primary)]'
-              }`}
+              className="mt-0.5 shrink-0 text-[var(--primary)]"
               aria-hidden
             />
             <div className="min-w-0">
               <p className="text-xs font-semibold tracking-wide text-[var(--muted-foreground)] uppercase">
-                {o.status === 'DECLINED' ? 'Decline reason' : 'Customer note'}
+                Customer note
               </p>
               <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-[var(--foreground)]">
-                {o.notes.trim()}
+                {customerNote}
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {declineReason ? (
+        <section className="rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--destructive)_30%,var(--border))] bg-[color-mix(in_srgb,var(--destructive)_8%,transparent)] px-4 py-3">
+          <div className="flex items-start gap-2.5">
+            <StickyNote
+              size={16}
+              className="mt-0.5 shrink-0 text-[var(--destructive)]"
+              aria-hidden
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-wide text-[var(--muted-foreground)] uppercase">
+                Decline reason
+              </p>
+              <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-[var(--foreground)]">
+                {declineReason}
               </p>
             </div>
           </div>

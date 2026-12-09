@@ -51,15 +51,16 @@ function orderLabel(payload: unknown): {
   if (!payload || typeof payload !== 'object') return {};
   const raw = payload as Record<string, unknown>;
   const customer = raw.customer as { name?: string } | undefined;
-  const notes =
-    typeof raw.notes === 'string' ? raw.notes.trim() : undefined;
+  const customerNotes =
+    typeof raw.customerNotes === 'string' ? raw.customerNotes.trim() : '';
+  const notes = typeof raw.notes === 'string' ? raw.notes.trim() : '';
   return {
     id: typeof raw.id === 'string' ? raw.id : undefined,
     orderNumber:
       typeof raw.orderNumber === 'string' ? raw.orderNumber : undefined,
     total: raw.total !== undefined ? Number(raw.total) : undefined,
     customerName: customer?.name,
-    notes: notes || undefined,
+    notes: customerNotes || notes || undefined,
   };
 }
 

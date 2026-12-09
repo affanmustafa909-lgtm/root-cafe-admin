@@ -31,7 +31,7 @@ import {
   paymentStatusTone,
   titleCase,
 } from '@/shared/lib/format';
-import { mapOrder } from '@/shared/lib/mappers';
+import { mapOrder, orderCustomerNote } from '@/shared/lib/mappers';
 import { useSocket } from '@/shared/hooks/useSocket';
 import { DeclineOrderModal } from './DeclineOrderModal';
 
@@ -144,6 +144,7 @@ function OrderCard({
     order.status === 'PREPARING' ||
     order.status === 'READY_FOR_PICKUP';
   const meta = columnMeta[order.status];
+  const customerNote = orderCustomerNote(order);
 
   if (compact) {
     return (
@@ -186,17 +187,19 @@ function OrderCard({
                 {paid ? 'Paid' : titleCase(order.paymentStatus || 'unpaid')}
               </Badge>
             </div>
-            {order.notes?.trim() ? (
+            {customerNote ? (
               <p
                 className="mt-1.5 line-clamp-2 inline-flex items-start gap-1 text-[11px] text-[var(--foreground)]/85"
-                title={order.notes.trim()}
+                title={customerNote}
               >
                 <StickyNote
                   size={11}
                   className="mt-0.5 shrink-0 text-[var(--primary)]"
                   aria-hidden
                 />
-                <span className="min-w-0">{order.notes.trim()}</span>
+                <span className="min-w-0">
+                  <span className="font-semibold">Note:</span> {customerNote}
+                </span>
               </p>
             ) : null}
           </div>
@@ -253,22 +256,19 @@ function OrderCard({
         </div>
       </div>
 
-      {order.notes?.trim() ? (
-        <p
-          className="mt-3 line-clamp-3 rounded-lg bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-2.5 py-2 text-xs text-[var(--foreground)] pl-1"
-          title={order.notes.trim()}
+      {customerNote ? (
+        <div
+          className="mt-3 rounded-lg border border-[color-mix(in_srgb,var(--primary)_30%,var(--border))] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+          title={customerNote}
         >
-          <span className="inline-flex items-start gap-1.5">
-            <StickyNote
-              size={12}
-              className="mt-0.5 shrink-0 text-[var(--primary)]"
-              aria-hidden
-            />
-            <span className="min-w-0 whitespace-pre-wrap">
-              {order.notes.trim()}
-            </span>
-          </span>
-        </p>
+          <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-[var(--primary)] uppercase">
+            <StickyNote size={12} aria-hidden />
+            Customer note
+          </p>
+          <p className="mt-1 line-clamp-3 whitespace-pre-wrap font-medium">
+            {customerNote}
+          </p>
+        </div>
       ) : null}
 
       {(action && onAdvance) || (canDecline && onDecline) ? (

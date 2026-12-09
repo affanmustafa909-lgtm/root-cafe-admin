@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { api, dataOf } from '@/shared/api/client';
 import type { Order, OrderStatus } from '@/shared/types';
-import { mapOrder } from '@/shared/lib/mappers';
+import { mapOrder, orderCustomerNote } from '@/shared/lib/mappers';
 import {
   Avatar,
   Badge,
@@ -655,6 +655,7 @@ export function DashboardPage() {
               {d.recentOrders.slice(0, 8).map((o: Order) => {
                 const count =
                   o.items?.reduce((n, i) => n + i.quantity, 0) || 0;
+                const note = orderCustomerNote(o);
                 return (
                   <Link
                     key={o.id}
@@ -679,14 +680,14 @@ export function DashboardPage() {
                         <span title={dateTime(o.createdAt)}>
                           {relativeTime(o.createdAt)}
                         </span>
-                        {o.notes?.trim() ? (
+                        {note ? (
                           <>
                             <span className="mx-1 opacity-40">·</span>
                             <span
                               className="truncate text-[var(--foreground)]/80"
-                              title={o.notes.trim()}
+                              title={note}
                             >
-                              Note: {o.notes.trim()}
+                              Note: {note}
                             </span>
                           </>
                         ) : null}
