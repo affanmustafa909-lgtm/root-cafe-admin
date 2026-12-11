@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,6 +12,7 @@ import {
   Mail,
   Phone,
   ShoppingBag,
+  Stamp,
   Wallet,
 } from 'lucide-react';
 import { api, dataOf, errorMessage } from '@/shared/api/client';
@@ -50,6 +51,16 @@ const resetPasswordSchema = z
 
 type ResetPasswordForm = z.infer<typeof resetPasswordSchema>;
 
+type StampCardSummary = {
+  enabled: boolean;
+  stampsRequired: number;
+  stamps: number;
+  stampsTowardReward: number;
+  freeDrinkAvailable: boolean;
+  freeDrinkPending?: boolean;
+  freeDrinksEarned: number;
+};
+
 type CustomerDetail = {
   id: string;
   name: string;
@@ -59,10 +70,12 @@ type CustomerDetail = {
   accountStatus?: string;
   createdAt?: string;
   orders: Order[];
+  stampCard?: StampCardSummary | null;
 };
 
 export function CustomerDetailPage() {
   const { id } = useParams();
+  const qc = useQueryClient();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState('');
@@ -86,6 +99,7 @@ export function CustomerDetailPage() {
       const orders = (
         (raw.orders as Record<string, unknown>[] | undefined) ?? []
       ).map(mapOrder);
+      const stampCard = (raw.stampCard as StampCardSummary | undefined) ?? null;
       return {
         id: raw.id as string,
         name: raw.name as string,
@@ -95,8 +109,23 @@ export function CustomerDetailPage() {
         accountStatus: raw.accountStatus as string | undefined,
         createdAt: raw.createdAt as string | undefined,
         orders,
+        stampCard,
       } satisfies CustomerDetail;
     },
+  });
+
+  const resetStamps = useMutation({
+    mutationFn: async () =>
+      dataOf<{
+        message: string;
+        stampCard: StampCardSummary;
+      }>(await api.post(`/admin/customers/${id}/stamp-card/reset`, { stamps: 0 })),
+    onSuccess: (payload) => {
+      toast(payload.message || 'Stamp card reset');
+      void qc.invalidateQueries({ queryKey: ['customer', id] });
+      void qc.invalidateQueries({ queryKey: ['stamp-card-redemptions'] });
+    },
+    onError: (e) => toast(errorMessage(e), 'error'),
   });
 
   if (q.isLoading) {
@@ -208,6 +237,84 @@ export function CustomerDetailPage() {
           />
         </section>
       </div>
+
+      {c.stampCard ? (
+        <section className="card p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <span className="icon-well icon-well-amber size-9 shrink-0">
+                <Stamp size={16} aria-hidden />
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold text-[var(--foreground)]">
+                  Stamp card
+                </h2>
+                <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
+                  Published app reads this from the existing loyalty API — no
+                  APK update needed after reset.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              loading={resetStamps.isPending}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    `Reset ${c.name}'s stamp card to 0? They can start collecting again in the published app.`,
+                  )
+                ) {
+                  resetStamps.mutate();
+                }
+              }}
+            >
+              Reset stamps to 0
+            </Button>
+          </div>
+          <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+            <div className="rounded-xl border border-[var(--border)] px-3 py-2.5">
+              <dt className="text-[var(--muted-foreground)]">Progress</dt>
+              <dd className="mt-1 font-semibold text-[var(--foreground)]">
+                {c.stampCard.stampsTowardReward}/{c.stampCard.stampsRequired}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-[var(--border)] px-3 py-2.5">
+              <dt className="text-[var(--muted-foreground)]">Balance</dt>
+              <dd className="mt-1 font-semibold text-[var(--foreground)]">
+                {c.stampCard.stamps} stamps
+              </dd>
+            </div>
+            <div className="rounded-xl border border-[var(--border)] px-3 py-2.5">
+              <dt className="text-[var(--muted-foreground)]">Free drinks earned</dt>
+              <dd className="mt-1 font-semibold text-[var(--foreground)]">
+                {c.stampCard.freeDrinksEarned}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-[var(--border)] px-3 py-2.5">
+              <dt className="text-[var(--muted-foreground)]">Status</dt>
+              <dd className="mt-1">
+                <Badge
+                  tone={
+                    c.stampCard.freeDrinkAvailable
+                      ? 'green'
+                      : c.stampCard.freeDrinkPending
+                        ? 'amber'
+                        : 'gray'
+                  }
+                >
+                  {c.stampCard.freeDrinkAvailable
+                    ? 'Free drink ready'
+                    : c.stampCard.freeDrinkPending
+                      ? 'Redeem pending'
+                      : 'Collecting'}
+                </Badge>
+              </dd>
+            </div>
+          </dl>
+        </section>
+      ) : null}
 
       <section className="card p-5">
         <div className="flex items-start gap-3">
